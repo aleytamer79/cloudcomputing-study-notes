@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Computing Study Notes – VPC, EBS & S3</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&family=Inter:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent1: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #7c3aed;
+    --accent4: #10b981;
+    --accent5: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --tag-mem: #7c3aed33;
+    --tag-mem-border: #7c3aed;
+    --tag-exam: #ff6b3533;
+    --tag-exam-border: #ff6b35;
+    --tag-def: #00d4ff22;
+    --tag-def-border: #00d4ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0a0e1a 0%, #0d1b33 50%, #0a0e1a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 40px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, #00d4ff18 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -80px; left: 20%;
+    width: 400px; height: 200px;
+    background: radial-gradient(circle, #7c3aed12 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .header-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent1);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #ffffff 0%, #00d4ff 50%, #7c3aed 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+  .header-sub {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .badge-row {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    margin-top: 20px;
+  }
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: 1px solid;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .b1 { color: var(--accent1); border-color: var(--accent1); background: #00d4ff11; }
+  .b2 { color: var(--accent2); border-color: var(--accent2); background: #ff6b3511; }
+  .b3 { color: var(--accent4); border-color: var(--accent4); background: #10b98111; }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    background: #0a0e1acc;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex; gap: 0;
+    overflow-x: auto;
+  }
+  nav button {
+    background: none; border: none; cursor: pointer;
+    color: var(--muted); font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 600;
+    padding: 14px 20px;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--accent1); border-bottom-color: var(--accent1); }
+
+  /* MAIN */
+  main { max-width: 1100px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* SECTION */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* TOPIC BLOCK */
+  .topic {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 24px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .topic:hover { border-color: #2a3a55; }
+  .topic-header {
+    display: flex; align-items: center; gap: 12px;
+    padding: 18px 24px;
+    cursor: pointer;
+    background: var(--surface2);
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.2s;
+    user-select: none;
+  }
+  .topic-header.open { border-bottom-color: var(--border); }
+  .topic-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    min-width: 28px;
+  }
+  .topic-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    flex: 1;
+    color: var(--text);
+  }
+  .topic-arrow {
+    color: var(--muted); font-size: 14px;
+    transition: transform 0.3s;
+  }
+  .topic-header.open .topic-arrow { transform: rotate(90deg); }
+  .topic-color-bar {
+    width: 3px; height: 20px;
+    border-radius: 2px;
+  }
+  .topic-body {
+    padding: 24px;
+    display: none;
+  }
+  .topic-body.open { display: block; }
+
+  /* CARDS */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    position: relative;
+  }
+  .card-icon { font-size: 20px; margin-bottom: 8px; }
+  .card h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    color: var(--accent1);
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .card p { font-size: 13px; color: var(--text); line-height: 1.6; }
+
+  /* TAGS */
+  .mem-tag, .exam-tag, .def-tag {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .mem-tag { background: var(--tag-mem); border: 1px solid var(--tag-mem-border); color: #a78bfa; }
+  .exam-tag { background: var(--tag-exam); border: 1px solid var(--tag-exam-border); color: #ff6b35; }
+  .def-tag { background: var(--tag-def); border: 1px solid var(--tag-def-border); color: #00d4ff; }
+
+  /* KEY-VALUE */
+  .kv-table { width: 100%; border-collapse: collapse; margin: 16px 0; }
+  .kv-table th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  .kv-table td {
+    font-size: 13px;
+    padding: 10px 12px;
+    border-bottom: 1px solid #1a2235;
+    vertical-align: top;
+    line-height: 1.6;
+  }
+  .kv-table td:first-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; font-weight: 600;
+    color: var(--accent1);
+    white-space: nowrap;
+    width: 160px;
+  }
+  .kv-table tr:last-child td { border-bottom: none; }
+  .kv-table tr:hover td { background: #111827; }
+
+  /* FORMULA */
+  .formula-box {
+    background: #0d1b33;
+    border: 1px solid var(--accent1);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 15px;
+    color: var(--accent1);
+    text-align: center;
+    letter-spacing: 1px;
+  }
+
+  /* CALLOUT */
+  .callout {
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+  .callout.warn { background: #ff6b3511; border: 1px solid #ff6b3544; }
+  .callout.tip { background: #10b98111; border: 1px solid #10b98144; color: #a7f3d0; }
+  .callout.info { background: #00d4ff11; border: 1px solid #00d4ff44; color: #bae6fd; }
+  .callout.purple { background: #7c3aed11; border: 1px solid #7c3aed44; color: #c4b5fd; }
+
+  /* LIST */
+  .styled-list { list-style: none; padding: 0; margin: 12px 0; }
+  .styled-list li {
+    padding: 6px 0 6px 20px;
+    position: relative;
+    font-size: 13px;
+    color: var(--text);
+    border-bottom: 1px solid #1a2235;
+    line-height: 1.6;
+  }
+  .styled-list li:last-child { border-bottom: none; }
+  .styled-list li::before {
+    content: '▸';
+    position: absolute; left: 0;
+    color: var(--accent1);
+    font-size: 10px; top: 9px;
+  }
+  .styled-list li strong { color: var(--accent1); }
+  .styled-list.orange li::before { color: var(--accent2); }
+  .styled-list.green li::before { color: var(--accent4); }
+  .styled-list.purple li::before { color: var(--accent3); }
+
+  /* COMPARE */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 16px 0;
+  }
+  .compare-col {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+  .compare-col h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px; font-weight: 700;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .col-blue h4 { color: var(--accent1); border-bottom: 1px solid var(--accent1); padding-bottom: 6px; }
+  .col-orange h4 { color: var(--accent2); border-bottom: 1px solid var(--accent2); padding-bottom: 6px; }
+  .col-green h4 { color: var(--accent4); border-bottom: 1px solid var(--accent4); padding-bottom: 6px; }
+  .col-purple h4 { color: var(--accent3); border-bottom: 1px solid var(--accent3); padding-bottom: 6px; }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 3px;
+    color: var(--muted);
+    margin: 32px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* FLOW STEPS */
+  .flow-steps { margin: 16px 0; }
+  .flow-step {
+    display: flex; gap: 14px; align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .step-num {
+    min-width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 600;
+    flex-shrink: 0; margin-top: 2px;
+  }
+  .step-blue { background: var(--accent1); color: #000; }
+  .step-orange { background: var(--accent2); color: #fff; }
+  .step-green { background: var(--accent4); color: #000; }
+  .step-content h5 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; margin-bottom: 3px; }
+  .step-content p { font-size: 12px; color: #94a3b8; line-height: 1.5; }
+
+  /* HIGHLIGHT */
+  .hl { color: var(--accent1); font-weight: 500; }
+  .hl2 { color: var(--accent2); font-weight: 500; }
+  .hl3 { color: var(--accent4); font-weight: 500; }
+  .hl4 { color: var(--accent5); font-weight: 500; }
+
+  /* QUICK REF */
+  .quick-ref {
+    background: #0d1b33;
+    border: 1px solid var(--accent3);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 16px 0;
+  }
+  .quick-ref h4 {
+    font-family: 'Syne', sans-serif; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 2px;
+    color: var(--accent3); margin-bottom: 10px;
+  }
+  .quick-ref p { font-size: 12px; color: #c4b5fd; line-height: 1.7; }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  @media (max-width: 640px) {
+    header { padding: 32px 20px 24px; }
+    nav { padding: 0 16px; }
+    main { padding: 24px 16px 60px; }
+    .compare-grid { grid-template-columns: 1fr; }
+    .card-grid { grid-template-columns: 1fr; }
+    .kv-table td:first-child { width: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-label">ICS608 · Cloud Computing · GIU</div>
+  <h1>VPC, EBS &amp; S3<br>Study Notes</h1>
+  <p class="header-sub">Complete coverage · Every slide · Exam ready</p>
+  <div class="badge-row">
+    <span class="badge b1">VPC &amp; Networking</span>
+    <span class="badge b2">EBS &amp; Storage</span>
+    <span class="badge b3">Amazon S3</span>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showSection('vpc', this)">🌐 VPC &amp; Networking</button>
+  <button onclick="showSection('ebs', this)">💾 EBS &amp; Storage</button>
+  <button onclick="showSection('s3', this)">🪣 Amazon S3</button>
+</nav>
+
+<main>
+
+<!-- ===================== VPC SECTION ===================== -->
+<div class="section active" id="vpc">
+
+  <!-- SLIDE 1: VPC Fundamentals -->
+  <div class="topic">
+    <div class="topic-header open" onclick="toggle(this)">
+      <span class="topic-num">01</span>
+      <div class="topic-color-bar" style="background:var(--accent1)"></div>
+      <span class="topic-title">VPC Fundamentals — Your Private Cloud Space</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body open">
+      <span class="def-tag">Definition</span>
+      <p style="font-size:13px;margin-bottom:16px;">A <strong class="hl">VPC (Virtual Private Cloud)</strong> is your own <strong>logically isolated section</strong> within the AWS Cloud — a private network dedicated solely to your AWS resources, providing a secure and controlled environment.</p>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">🔒</div>
+          <h4>Logically Isolated</h4>
+          <p>Completely separate from other AWS customers. Your resources live in a private, controlled environment.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🌍</div>
+          <h4>Regional Resource</h4>
+          <p>VPCs are <strong>regional</strong> — they span across multiple <span class="hl">Availability Zones (AZs)</span> within one AWS region. This ensures high availability and fault tolerance.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📡</div>
+          <h4>IP Addressing &amp; CIDR</h4>
+          <p>VPCs use <span class="hl">CIDR blocks</span> (Classless Inter-Domain Routing) to define the network's address space. Proper CIDR planning = efficient IP allocation + future scalability.</p>
+        </div>
+      </div>
+      <div class="callout info">
+        <span class="callout-icon">💡</span>
+        <div>A VPC spans <strong>multiple AZs</strong> in a region but NOT multiple regions. To connect across regions you use VPC Peering or other services.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: Essential VPC Components -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">02</span>
+      <div class="topic-color-bar" style="background:var(--accent1)"></div>
+      <span class="topic-title">Essential VPC Components — Building Blocks</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">🔀</div>
+          <h4>Subnets</h4>
+          <p>Subdivisions <strong>within</strong> your VPC. Organise resources into segments. Can be <span class="hl">Public</span> (internet access) or <span class="hl2">Private</span> (no direct internet access).</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🗺️</div>
+          <h4>Route Tables</h4>
+          <p>Define <strong>rules for directing traffic</strong> within your VPC and to external networks. Control data flow between subnets, the internet, and other VPCs.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🌐</div>
+          <h4>Internet Gateway (IGW)</h4>
+          <p>Connects your VPC to the internet. Acts as a <strong>virtual router</strong>. Resources in public subnets use IGW to communicate with the outside world.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔁</div>
+          <h4>NAT Gateway</h4>
+          <p>Allows <strong>private subnet instances</strong> to initiate outbound internet traffic <em>without</em> exposing them to direct inbound connections. Enhances security.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: CIDR Blocks -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">03</span>
+      <div class="topic-color-bar" style="background:var(--accent3)"></div>
+      <span class="topic-title">CIDR Blocks — Foundation of IP Addressing</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="def-tag">Definition</span><span class="exam-tag" style="margin-left:6px;">⚡ Exam Favourite</span>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num step-blue">1</div>
+          <div class="step-content">
+            <h5>CIDR Definition</h5>
+            <p><strong>Classless Inter-Domain Routing</strong> — an IP addressing scheme that replaces the older classful network addressing, allowing more flexible IP allocation.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-blue">2</div>
+          <div class="step-content">
+            <h5>CIDR Notation</h5>
+            <p>Format: <span class="hl">IP address / prefix number</span> — e.g., <code style="color:var(--accent1)">10.0.0.0/16</code>. The number = how many bits are fixed for the network prefix.</p>
+          </div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-blue">3</div>
+          <div class="step-content">
+            <h5>Importance in VPC</h5>
+            <p>CIDR blocks define the <strong>range of IP addresses</strong> available for your network. Proper planning avoids address conflicts and ensures efficient allocation.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: CIDR Calculation -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">04</span>
+      <div class="topic-color-bar" style="background:var(--accent3)"></div>
+      <span class="topic-title">CIDR Block Calculation — The Math</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="mem-tag">🧠 Memorise Formula</span>
+      <table class="kv-table">
+        <tr>
+          <th>Concept</th><th>Explanation</th>
+        </tr>
+        <tr>
+          <td>IPv4 Structure</td>
+          <td>32 bits total, written in dotted decimal: e.g., <span class="hl">192.168.1.1</span>. Each of the 4 octets = 8 bits = number 0–255.</td>
+        </tr>
+        <tr>
+          <td>Subnet Mask</td>
+          <td>Determines how many bits = <strong>network address</strong> vs. how many = <strong>host addresses</strong> within the subnet.</td>
+        </tr>
+        <tr>
+          <td>Calculating IPs</td>
+          <td>Formula below. Always subtract reserved addresses.</td>
+        </tr>
+      </table>
+      <div class="formula-box">
+        Total IPs = 2^(32 − prefix)<br>
+        <span style="font-size:12px;color:#64748b;margin-top:6px;display:block;">e.g., /24 → 2^(32-24) = 2^8 = 256 IPs</span>
+      </div>
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div>AWS always reserves <strong>5 addresses</strong> per subnet (first 4 + last 1). Always subtract 5 from your total to get usable IPs.</div>
+      </div>
+      <div class="quick-ref">
+        <h4>🧮 Quick Worked Example from Slides</h4>
+        <p><strong>192.168.0.0/25</strong> → prefix = 25 → 32−25 = 7 host bits → 2^7 = 128 IPs total (0–127). End IP range = 127.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: VPC CIDR Sizing -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">05</span>
+      <div class="topic-color-bar" style="background:var(--accent3)"></div>
+      <span class="topic-title">VPC CIDR Block Sizing — Right-Sizing Your Network</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="mem-tag">🧠 Memorise Limits</span>
+      <table class="kv-table">
+        <tr><th>CIDR</th><th>Total IPs</th><th>Notes</th></tr>
+        <tr><td>/16</td><td>65,536</td><td>Largest AWS allows — large scale deployments</td></tr>
+        <tr><td>/24</td><td>256</td><td>Common subnet size for smaller teams/services</td></tr>
+        <tr><td>/28</td><td>16</td><td>Smallest AWS allows — minimal environments</td></tr>
+      </table>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num step-orange">1</div>
+          <div class="step-content"><h5>Recommended Sizes</h5><p>Choose a size that covers current AND future needs. /16 gives large address space; /24 is smaller.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-orange">2</div>
+          <div class="step-content"><h5>AWS Limits</h5><p>VPC CIDR range: <span class="hl">/16 (max)</span> to <span class="hl2">/28 (min)</span>. You cannot go outside these bounds.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-orange">3</div>
+          <div class="step-content"><h5>Future Growth</h5><p>Always plan generously. It's better to slightly overestimate than to run out of IP addresses later.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: Subnet CIDR Blocks -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">06</span>
+      <div class="topic-color-bar" style="background:var(--accent3)"></div>
+      <span class="topic-title">Subnet CIDR Blocks — Dividing Your VPC</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num step-green">1</div>
+          <div class="step-content"><h5>Relationship to VPC</h5><p>Subnet CIDR blocks <strong>must fall within</strong> the VPC's CIDR block. You can't create a subnet outside the VPC's defined IP space.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-green">2</div>
+          <div class="step-content"><h5>Sizing Considerations</h5><p>Size each subnet based on how many resources will live there. Always consider future scaling.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-green">3</div>
+          <div class="step-content"><h5>Reserved IPs (CRITICAL!)</h5><p>AWS reserves the <strong>first 4</strong> and the <strong>last 1</strong> IP in each subnet CIDR block for internal use. That's <strong>5 reserved</strong> per subnet — not available for your resources.</p></div>
+        </div>
+      </div>
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div>In a /28 subnet (16 total IPs), only <strong>11 are usable</strong> (16 − 5 reserved = 11).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: Creating a VPC -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">07</span>
+      <div class="topic-color-bar" style="background:var(--accent1)"></div>
+      <span class="topic-title">Creating a VPC — Step-by-Step</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num step-blue">1</div>
+          <div class="step-content"><h5>AWS Management Console</h5><p>Log in → navigate to VPC service → launch the VPC wizard.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-blue">2</div>
+          <div class="step-content"><h5>Select CIDR Block</h5><p>Choose based on sizing requirements and AWS limits. Ensure no overlap with existing networks.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-blue">3</div>
+          <div class="step-content"><h5>Best Practices</h5><p>Enable <span class="hl">DNS hostnames</span> and <span class="hl">DNS resolution</span> for proper name resolution within your VPC.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: Public vs Private Subnets -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">08</span>
+      <div class="topic-color-bar" style="background:var(--accent1)"></div>
+      <span class="topic-title">Designing Subnets — Public vs. Private</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span>
+      <div class="compare-grid">
+        <div class="compare-col col-blue">
+          <h4>🌐 Public Subnets</h4>
+          <ul class="styled-list">
+            <li>Has a route to an <strong>Internet Gateway (IGW)</strong></li>
+            <li>Resources are <strong>directly accessible</strong> from the internet</li>
+            <li>Typically hosts <strong>web servers</strong> and public-facing applications</li>
+          </ul>
+        </div>
+        <div class="compare-col col-orange">
+          <h4>🔒 Private Subnets</h4>
+          <ul class="styled-list orange">
+            <li><strong>No direct route</strong> to the Internet Gateway</li>
+            <li>Can access internet via <strong>NAT Gateway</strong> (outbound only)</li>
+            <li>Not directly exposed to inbound internet traffic</li>
+            <li>Hosts app servers, databases</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout tip">
+        <span class="callout-icon">✅</span>
+        <div><strong>Multi-AZ Architecture:</strong> For high availability, deploy across multiple AZs. Create subnets in each AZ and distribute resources to ensure resilience against AZ failure.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: Route Tables -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">09</span>
+      <div class="topic-color-bar" style="background:var(--accent1)"></div>
+      <span class="topic-title">Route Tables &amp; Internet Connectivity</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="mem-tag">🧠 Memorise Types</span>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num step-blue">1</div>
+          <div class="step-content"><h5>Main Route Table</h5><p>Every VPC has one. Automatically routes traffic <strong>within</strong> the VPC. You can modify it or create custom route tables for more control.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-blue">2</div>
+          <div class="step-content"><h5>Custom Route Tables</h5><p>Define specific routes for different subnets. Example: send all traffic from a subnet to a virtual appliance.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-blue">3</div>
+          <div class="step-content"><h5>Internet Gateway Route</h5><p>To enable internet access, add a route: <span class="hl">destination 0.0.0.0/0 → target: Internet Gateway</span>. This makes a subnet public.</p></div>
+        </div>
+      </div>
+      <div class="formula-box" style="font-size:13px;">
+        Public subnet route: 0.0.0.0/0 → IGW<br>
+        Private subnet route: 0.0.0.0/0 → NAT Gateway
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: NAT -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">10</span>
+      <div class="topic-color-bar" style="background:var(--accent2)"></div>
+      <span class="topic-title">NAT — Secure Outbound Access for Private Subnets</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span>
+      <div class="compare-grid">
+        <div class="compare-col col-blue">
+          <h4>NAT Gateway (Preferred)</h4>
+          <ul class="styled-list">
+            <li><strong>Managed AWS service</strong></li>
+            <li>Highly scalable and available</li>
+            <li>No management overhead</li>
+            <li>Must be in a <strong>public subnet</strong></li>
+          </ul>
+        </div>
+        <div class="compare-col col-orange">
+          <h4>NAT Instance</h4>
+          <ul class="styled-list orange">
+            <li>An <strong>EC2 instance</strong> you configure</li>
+            <li>You manage availability/scaling</li>
+            <li>Less preferred — older approach</li>
+          </ul>
+        </div>
+      </div>
+      <div class="flow-steps" style="margin-top:16px;">
+        <div class="flow-step">
+          <div class="step-num step-orange">1</div>
+          <div class="step-content"><h5>Purpose</h5><p>Allows private subnet instances to <strong>initiate outbound</strong> internet connections without exposing them to direct <strong>inbound</strong> connections.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-orange">2</div>
+          <div class="step-content"><h5>Configuration Steps</h5><p>1) Create NAT Gateway in a <span class="hl">public subnet</span>. 2) Add route in the <strong>private subnet's route table</strong>: 0.0.0.0/0 → NAT Gateway.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: VPC Peering -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">11</span>
+      <div class="topic-color-bar" style="background:var(--accent3)"></div>
+      <span class="topic-title">VPC Peering — Connecting VPCs Together</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">🤝</div>
+          <h4>Connecting VPCs</h4>
+          <p>VPC Peering connects two VPCs so resources in each can communicate <strong>as if they're in the same network</strong>.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">⚠️</div>
+          <h4>CIDR Must Not Overlap</h4>
+          <p>When peering, the CIDR blocks of both VPCs <strong>must not overlap</strong>. Overlapping = peering connection fails.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🗺️</div>
+          <h4>Routing Between VPCs</h4>
+          <p>After peering, you <strong>must update route tables</strong> on both sides: add routes pointing to the other VPC's CIDR via the peering connection.</p>
+        </div>
+      </div>
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div>VPC Peering is <strong>NOT transitive</strong>. If VPC-A peers with VPC-B, and VPC-B peers with VPC-C, VPC-A cannot talk to VPC-C through B. You need a direct peering for each pair.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12: VPC Endpoints -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">12</span>
+      <div class="topic-color-bar" style="background:var(--accent3)"></div>
+      <span class="topic-title">VPC Endpoints — Private Access to AWS Services</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="def-tag">Definition</span>
+      <p style="font-size:13px;margin-bottom:16px;">VPC Endpoints let you <strong>privately connect</strong> to AWS services <strong>without</strong> requiring an Internet Gateway, NAT device, VPN, or Direct Connect. Traffic stays within the AWS network.</p>
+      <div class="compare-grid">
+        <div class="compare-col col-blue">
+          <h4>Interface Endpoints</h4>
+          <ul class="styled-list">
+            <li>Powered by <strong>AWS PrivateLink</strong></li>
+            <li>Provides <strong>private IP addresses</strong></li>
+            <li>Works with most AWS services</li>
+            <li>Elastic Network Interface (ENI) in your subnet</li>
+          </ul>
+        </div>
+        <div class="compare-col col-green">
+          <h4>Gateway Endpoints</h4>
+          <ul class="styled-list green">
+            <li>Works with <strong>S3</strong> and <strong>DynamoDB</strong> only</li>
+            <li>Modifies your <strong>route tables</strong></li>
+            <li>Free of charge</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout tip">
+        <span class="callout-icon">✅</span>
+        <div>Benefits: Enhanced security (traffic never leaves AWS), simpler network configuration, reduced latency.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 13: Security -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">13</span>
+      <div class="topic-color-bar" style="background:var(--accent2)"></div>
+      <span class="topic-title">Security in VPC — Security Groups vs. Network ACLs</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span><span class="mem-tag" style="margin-left:6px;">🧠 Memorise Differences</span>
+      <table class="kv-table" style="margin-top:12px;">
+        <tr>
+          <th>Feature</th><th>Security Groups</th><th>Network ACLs</th>
+        </tr>
+        <tr>
+          <td>Level</td>
+          <td><span class="hl">Instance level</span></td>
+          <td><span class="hl2">Subnet level</span></td>
+        </tr>
+        <tr>
+          <td>State</td>
+          <td><span class="hl3">Stateful</span> — return traffic auto-allowed</td>
+          <td><span class="hl2">Stateless</span> — must explicitly allow inbound AND outbound</td>
+        </tr>
+        <tr>
+          <td>Rules</td>
+          <td>Allow rules only</td>
+          <td>Allow AND Deny rules</td>
+        </tr>
+        <tr>
+          <td>Scope</td>
+          <td>Attached to EC2 instances/ENIs</td>
+          <td>Attached to subnets</td>
+        </tr>
+        <tr>
+          <td>Application order</td>
+          <td>All rules evaluated together</td>
+          <td>Rules processed in number order</td>
+        </tr>
+      </table>
+      <div class="callout tip">
+        <span class="callout-icon">✅</span>
+        <div><strong>Best Practice:</strong> Use BOTH — Security Groups (instance level) + Network ACLs (subnet level) = <strong>defense in depth</strong>. Always follow <strong>principle of least privilege</strong>.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 14: VPC Flow Logs -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">14</span>
+      <div class="topic-color-bar" style="background:var(--accent4)"></div>
+      <span class="topic-title">VPC Flow Logs — Monitoring Network Traffic</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="def-tag">Definition</span>
+      <p style="font-size:13px;margin-bottom:16px;"><strong>VPC Flow Logs</strong> capture information about the <strong>IP traffic going to and from network interfaces</strong> in your VPC.</p>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num step-green">1</div>
+          <div class="step-content"><h5>What They Capture</h5><p>IP traffic at VPC level, subnet level, or individual network interface level.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-green">2</div>
+          <div class="step-content"><h5>Where Logs Go</h5><p>Stored in <span class="hl">Amazon CloudWatch Logs</span> or <span class="hl">Amazon S3</span> for analysis.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-green">3</div>
+          <div class="step-content"><h5>Use Cases</h5><p>Security monitoring, diagnosing connectivity issues, auditing traffic for compliance, identifying suspicious patterns.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 15: Expanding CIDR Blocks -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">15</span>
+      <div class="topic-color-bar" style="background:var(--accent3)"></div>
+      <span class="topic-title">Expanding VPC CIDR Blocks — Scaling Your Network</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">➕</div>
+          <h4>Secondary CIDR Blocks</h4>
+          <p>Expand your VPC's address space by adding <strong>secondary IPv4 CIDR blocks</strong> without creating a new VPC.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🚧</div>
+          <h4>Limitations</h4>
+          <p>AWS limits how many CIDR blocks you can associate with one VPC. New blocks <strong>must not overlap</strong> existing networks.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📈</div>
+          <h4>Use Cases</h4>
+          <p>Growing resource count, connecting to a new network, integrating with another organisation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 16: IPv6 -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">16</span>
+      <div class="topic-color-bar" style="background:var(--accent3)"></div>
+      <span class="topic-title">IPv6 in AWS VPC — The Future of IP Addressing</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="step-num step-blue">1</div>
+          <div class="step-content"><h5>Enabling IPv6</h5><p>Enable IPv6 in your VPC to use its vast address space. You can then assign IPv6 addresses to resources.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-blue">2</div>
+          <div class="step-content"><h5>Dual-Stack Subnets</h5><p>Create subnets that support <strong>both IPv4 and IPv6</strong>. Resources can communicate using either protocol — flexibility and compatibility.</p></div>
+        </div>
+        <div class="flow-step">
+          <div class="step-num step-blue">3</div>
+          <div class="step-content"><h5>Migrating to IPv6</h5><p>Plan carefully. Test your applications first. Gradually enable IPv6 support across your VPC and resources.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 17: VPC Design Patterns -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">17</span>
+      <div class="topic-color-bar" style="background:var(--accent4)"></div>
+      <span class="topic-title">VPC Design Patterns — Proven Architectures</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="mem-tag">🧠 Know the Patterns</span>
+      <div class="card-grid">
+        <div class="card">
+          <div class="card-icon">🔐</div>
+          <h4>Isolated VPCs</h4>
+          <p>Create isolated VPCs for sensitive workloads to minimise attack surface. Use VPC Peering or VPC Endpoints to connect as needed.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🏗️</div>
+          <h4>Multi-Tier Applications</h4>
+          <p><strong>Web servers</strong> → public subnets<br><strong>App servers</strong> → private subnets<br><strong>Database servers</strong> → isolated DB subnets</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔗</div>
+          <h4>Hybrid Cloud Connectivity</h4>
+          <p>Connect VPC to on-premises network using <span class="hl">AWS Direct Connect</span> or <span class="hl">VPN</span>. Seamlessly integrate cloud and on-premises resources.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end vpc section -->
+
+<!-- ===================== EBS SECTION ===================== -->
+<div class="section" id="ebs">
+
+  <!-- EBS Slide 1 -->
+  <div class="topic">
+    <div class="topic-header open" onclick="toggle(this)">
+      <span class="topic-num">01</span>
+      <div class="topic-color-bar" style="background:var(--accent4)"></div>
+      <span class="topic-title">EBS (Elastic Block Store) — Overview</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body open">
+      <span class="def-tag">Definition</span>
+      <p style="font-size:13px;margin-bottom:16px;">An <strong class="hl">EBS Volume</strong> is a <strong>network drive</strong> you can attach to your EC2 instances while they run.</p>
+      <div class="callout purple">
+        <span class="callout-icon">💡</span>
+        <div>Analogy: Think of EBS as a <strong>"network USB stick"</strong> — plug it into an instance, store data, unplug and move it.</div>
+      </div>
+      <ul class="styled-list green" style="margin-top:12px;">
+        <li>Allows instances to <strong>persist data even after termination</strong></li>
+        <li>Can only be mounted to <strong>one instance at a time</strong> (Cloud Practitioner level)</li>
+        <li>Bound to a <strong>specific Availability Zone</strong></li>
+        <li>Free tier: <span class="hl3">30 GB</span> of General Purpose SSD or Magnetic per month</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- EBS Slide 2: Volume Details -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">02</span>
+      <div class="topic-color-bar" style="background:var(--accent4)"></div>
+      <span class="topic-title">EBS Volume — Technical Details</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span>
+      <table class="kv-table">
+        <tr><th>Property</th><th>Detail</th></tr>
+        <tr><td>Drive type</td><td><strong>Network drive</strong> (not a physical drive). Uses the network → slight latency.</td></tr>
+        <tr><td>Flexibility</td><td>Can be <strong>detached and re-attached</strong> to another EC2 instance quickly.</td></tr>
+        <tr><td>AZ lock</td><td>Locked to one AZ. <strong>Cannot</strong> attach an EBS in us-east-1a to an instance in us-east-1b.</td></tr>
+        <tr><td>Cross-AZ move</td><td>To move across AZs: first <span class="hl">snapshot</span> the volume, then restore in the target AZ.</td></tr>
+        <tr><td>Capacity</td><td>Provisioned in GBs and IOPS. You are <strong>billed for provisioned capacity</strong> (not just used).</td></tr>
+        <tr><td>Scalable</td><td>You <strong>can increase</strong> the capacity over time.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- EBS Snapshots -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">03</span>
+      <div class="topic-color-bar" style="background:var(--accent4)"></div>
+      <span class="topic-title">EBS Snapshots — Backups</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="def-tag">Definition</span>
+      <p style="font-size:13px;margin-bottom:14px;">A <strong>snapshot</strong> is a point-in-time backup of your EBS volume.</p>
+      <ul class="styled-list green">
+        <li>Not necessary to detach volume first, but <strong>recommended</strong></li>
+        <li>Can <strong>copy snapshots across AZs or Regions</strong></li>
+        <li>Use snapshots to move volumes between AZs (snapshot → restore in target AZ)</li>
+      </ul>
+      <div class="callout info">
+        <span class="callout-icon">📌</span>
+        <div>Snapshots enable cross-AZ and cross-Region migration of EBS volumes.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EBS Snapshot Features -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">04</span>
+      <div class="topic-color-bar" style="background:var(--accent4)"></div>
+      <span class="topic-title">EBS Snapshots — Special Features</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="mem-tag">🧠 Memorise Both Features</span>
+      <div class="compare-grid">
+        <div class="compare-col col-green">
+          <h4>📦 Snapshot Archive</h4>
+          <ul class="styled-list green">
+            <li>Move snapshot to an <strong>"archive tier"</strong></li>
+            <li><span class="hl3">75% cheaper</span> than standard tier</li>
+            <li>Restoring takes <strong>24 to 72 hours</strong></li>
+            <li>Use for snapshots you rarely need</li>
+          </ul>
+        </div>
+        <div class="compare-col col-purple">
+          <h4>🗑️ Recycle Bin</h4>
+          <ul class="styled-list purple">
+            <li>Set up <strong>retention rules</strong> for deleted snapshots</li>
+            <li>Recover after accidental deletion</li>
+            <li>Retention period: <span class="hl">1 day to 1 year</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EC2 Instance Store -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">05</span>
+      <div class="topic-color-bar" style="background:var(--accent2)"></div>
+      <span class="topic-title">EC2 Instance Store — High Performance Local Storage</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span><span class="mem-tag" style="margin-left:6px;">🧠 Know vs EBS</span>
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div><strong>EC2 Instance Store is EPHEMERAL</strong> — data is LOST when the instance is stopped or terminated!</div>
+      </div>
+      <table class="kv-table" style="margin-top:12px;">
+        <tr><th>Property</th><th>Detail</th></tr>
+        <tr><td>Purpose</td><td>When you need <strong>high-performance hardware disk</strong> — better I/O than EBS.</td></tr>
+        <tr><td>Persistence</td><td><span class="hl2">Ephemeral</span> — storage lost when instance stops.</td></tr>
+        <tr><td>Best for</td><td>Buffer, cache, scratch data, temporary content.</td></tr>
+        <tr><td>Risk</td><td>Risk of data loss if hardware fails.</td></tr>
+        <tr><td>Backups</td><td>Your responsibility entirely.</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- EFS -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">06</span>
+      <div class="topic-color-bar" style="background:var(--accent1)"></div>
+      <span class="topic-title">EFS — Elastic File System</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="def-tag">Definition</span>
+      <p style="font-size:13px;margin-bottom:14px;"><strong>EFS</strong> is a managed NFS (Network File System) that can be <strong>mounted on hundreds of EC2 instances simultaneously</strong>.</p>
+      <ul class="styled-list">
+        <li>Works with <strong>Linux EC2 instances</strong> in <strong>multi-AZ</strong></li>
+        <li><span class="hl">Highly available and scalable</span></li>
+        <li>More expensive than EBS (~3x gp2 cost)</li>
+        <li><strong>Pay per use</strong> — no capacity planning needed</li>
+      </ul>
+      <div class="section-title">EBS vs EFS — Quick Comparison</div>
+      <table class="kv-table">
+        <tr><th>Feature</th><th>EBS</th><th>EFS</th></tr>
+        <tr><td>Connections</td><td>1 instance at a time</td><td>100s of instances simultaneously</td></tr>
+        <tr><td>AZ scope</td><td>Single AZ (locked)</td><td>Multi-AZ</td></tr>
+        <tr><td>OS support</td><td>Any OS</td><td>Linux only</td></tr>
+        <tr><td>Pricing</td><td>Provisioned capacity</td><td>Pay per use (more expensive)</td></tr>
+        <tr><td>Use case</td><td>Block storage for one instance</td><td>Shared file system across instances</td></tr>
+      </table>
+    </div>
+  </div>
+
+</div><!-- end ebs section -->
+
+<!-- ===================== S3 SECTION ===================== -->
+<div class="section" id="s3">
+
+  <!-- S3 Overview -->
+  <div class="topic">
+    <div class="topic-header open" onclick="toggle(this)">
+      <span class="topic-num">01</span>
+      <div class="topic-color-bar" style="background:var(--accent5)"></div>
+      <span class="topic-title">Amazon S3 — Overview</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body open">
+      <span class="def-tag">Definition</span>
+      <p style="font-size:13px;margin-bottom:14px;">Amazon S3 is one of the <strong>main building blocks of AWS</strong>, advertised as <span class="hl">"infinitely scaling"</span> object storage.</p>
+      <ul class="styled-list" style="margin-bottom:16px;">
+        <li>Many websites use S3 as a backbone</li>
+        <li>Many AWS services integrate with S3</li>
+      </ul>
+      <div class="section-title">S3 Use Cases (Know All of These!)</div>
+      <div class="card-grid">
+        <div class="card"><div class="card-icon">💾</div><h4>Backup &amp; Storage</h4><p>General purpose file backup and storage.</p></div>
+        <div class="card"><div class="card-icon">🔄</div><h4>Disaster Recovery</h4><p>Replicate data across regions for DR purposes.</p></div>
+        <div class="card"><div class="card-icon">🗄️</div><h4>Archive</h4><p>Long-term archiving (e.g., Nasdaq stores 7 years of data in S3 Glacier).</p></div>
+        <div class="card"><div class="card-icon">☁️</div><h4>Hybrid Cloud Storage</h4><p>Bridge between on-premises and cloud.</p></div>
+        <div class="card"><div class="card-icon">📱</div><h4>Application Hosting</h4><p>Host application assets and files.</p></div>
+        <div class="card"><div class="card-icon">🎥</div><h4>Media Hosting</h4><p>Store images, videos, audio files.</p></div>
+        <div class="card"><div class="card-icon">📊</div><h4>Data Lakes &amp; Big Data Analytics</h4><p>S3 as the foundation for analytics pipelines. Sysco example from slides.</p></div>
+        <div class="card"><div class="card-icon">📦</div><h4>Software Delivery</h4><p>Distribute software packages and updates.</p></div>
+        <div class="card"><div class="card-icon">🌐</div><h4>Static Website Hosting</h4><p>Host static HTML/CSS/JS websites directly from S3.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 Buckets -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">02</span>
+      <div class="topic-color-bar" style="background:var(--accent5)"></div>
+      <span class="topic-title">Amazon S3 — Buckets</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span>
+      <p style="font-size:13px;margin-bottom:14px;">S3 stores objects (files) in <strong>buckets</strong> (like directories).</p>
+      <div class="callout warn">
+        <span class="callout-icon">⚠️</span>
+        <div>Buckets must have a <strong>globally unique name</strong> — unique across ALL regions and ALL AWS accounts worldwide.</div>
+      </div>
+      <table class="kv-table" style="margin:14px 0;">
+        <tr><th>Rule</th><th>Detail</th></tr>
+        <tr><td>Scope</td><td>Buckets are <strong>defined at the region level</strong> (S3 looks global but buckets are regional).</td></tr>
+        <tr><td>No uppercase</td><td>Bucket name cannot contain uppercase letters.</td></tr>
+        <tr><td>No underscore</td><td>Underscores not allowed.</td></tr>
+        <tr><td>Length</td><td>3–63 characters long.</td></tr>
+        <tr><td>Not an IP</td><td>Name cannot look like an IP address (e.g., 192.168.1.1).</td></tr>
+        <tr><td>Start with</td><td>Must start with a <strong>lowercase letter or number</strong>.</td></tr>
+        <tr><td>Prefix xn--</td><td>Must <strong>NOT</strong> start with "xn--".</td></tr>
+        <tr><td>Suffix -s3alias</td><td>Must <strong>NOT</strong> end with "-s3alias".</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- S3 Objects -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">03</span>
+      <div class="topic-color-bar" style="background:var(--accent5)"></div>
+      <span class="topic-title">Amazon S3 — Objects</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="mem-tag">🧠 Memorise Key Structure</span>
+      <table class="kv-table">
+        <tr><th>Concept</th><th>Detail</th></tr>
+        <tr>
+          <td>Object Key</td>
+          <td>Each object (file) has a <strong>Key</strong> = the FULL path.<br>e.g., <code style="color:var(--accent1)">s3://my-bucket/my_file.txt</code></td>
+        </tr>
+        <tr>
+          <td>Key structure</td>
+          <td>Key = <span class="hl">prefix</span> + <span class="hl2">object name</span><br>e.g., <code style="color:#94a3b8">s3://my-bucket/</code><span style="color:var(--accent4)">my_folder/another_folder/</span><span style="color:var(--accent5)">my_file.txt</span></td>
+        </tr>
+        <tr>
+          <td>No real directories</td>
+          <td>There is <strong>no concept of directories</strong> within buckets. The UI tricks you — it's just keys with long names containing slashes "/".</td>
+        </tr>
+        <tr>
+          <td>Max object size</td>
+          <td><span class="hl">5 TB</span> (5000 GB)</td>
+        </tr>
+        <tr>
+          <td>Large uploads</td>
+          <td>If uploading <strong>more than 5 GB</strong>, must use <span class="hl">"multi-part upload"</span></td>
+        </tr>
+        <tr>
+          <td>Metadata</td>
+          <td>List of text key/value pairs — system or user metadata</td>
+        </tr>
+        <tr>
+          <td>Tags</td>
+          <td>Unicode key/value pairs — up to 10 per object. Useful for security and lifecycle management.</td>
+        </tr>
+        <tr>
+          <td>Version ID</td>
+          <td>Assigned if versioning is enabled on the bucket.</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- S3 Security -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">04</span>
+      <div class="topic-color-bar" style="background:var(--accent2)"></div>
+      <span class="topic-title">Amazon S3 — Security</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Exam Favourite</span>
+      <div class="compare-grid">
+        <div class="compare-col col-blue">
+          <h4>User-Based</h4>
+          <ul class="styled-list">
+            <li><strong>IAM Policies</strong> — specify which API calls are allowed for a specific IAM user</li>
+          </ul>
+        </div>
+        <div class="compare-col col-orange">
+          <h4>Resource-Based</h4>
+          <ul class="styled-list orange">
+            <li><strong>Bucket Policies</strong> — bucket-wide rules from S3 console; allows cross-account access</li>
+            <li><strong>Object ACL</strong> — finer grain, can be disabled</li>
+            <li><strong>Bucket ACL</strong> — less common, can be disabled</li>
+          </ul>
+        </div>
+      </div>
+      <div class="callout info" style="margin-top:14px;">
+        <span class="callout-icon">📌</span>
+        <div>An IAM principal can access an S3 object if:<br>
+        1. The <strong>IAM permissions ALLOW it</strong> OR the <strong>resource policy ALLOWS it</strong><br>
+        2. AND there is <strong>no explicit DENY</strong></div>
+      </div>
+      <div class="callout tip">
+        <span class="callout-icon">🔐</span>
+        <div><strong>Encryption:</strong> Encrypt objects in Amazon S3 using encryption keys (server-side encryption or client-side).</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 Bucket Policies -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">05</span>
+      <div class="topic-color-bar" style="background:var(--accent2)"></div>
+      <span class="topic-title">S3 Bucket Policies</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="mem-tag">🧠 Know the JSON Structure</span>
+      <p style="font-size:13px;margin-bottom:14px;">Bucket Policies are <strong>JSON-based policies</strong> with the following fields:</p>
+      <table class="kv-table">
+        <tr><th>Field</th><th>Meaning</th></tr>
+        <tr><td>Resources</td><td>Which buckets and objects the policy applies to</td></tr>
+        <tr><td>Effect</td><td><span class="hl3">Allow</span> or <span class="hl2">Deny</span></td></tr>
+        <tr><td>Actions</td><td>Set of S3 API calls to Allow or Deny (e.g., s3:GetObject)</td></tr>
+        <tr><td>Principal</td><td>The account or user the policy applies to (* = anyone)</td></tr>
+      </table>
+      <div class="section-title">When to Use Bucket Policies</div>
+      <ul class="styled-list orange">
+        <li>Grant <strong>public access</strong> to the bucket</li>
+        <li>Force objects to be <strong>encrypted at upload</strong></li>
+        <li>Grant access to <strong>another AWS account</strong> (Cross Account)</li>
+      </ul>
+      <div class="formula-box" style="font-size:11px;text-align:left;line-height:1.8;">
+{<br>
+&nbsp;&nbsp;"Version": "2012-10-17",<br>
+&nbsp;&nbsp;"Statement": [{<br>
+&nbsp;&nbsp;&nbsp;&nbsp;"Sid": "PublicRead",<br>
+&nbsp;&nbsp;&nbsp;&nbsp;"Effect": "Allow",<br>
+&nbsp;&nbsp;&nbsp;&nbsp;"Principal": "*",<br>
+&nbsp;&nbsp;&nbsp;&nbsp;"Action": ["s3:GetObject"],<br>
+&nbsp;&nbsp;&nbsp;&nbsp;"Resource": ["arn:aws:s3:::examplebucket/*"]<br>
+&nbsp;&nbsp;}]<br>
+}
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Summary Card -->
+  <div class="topic">
+    <div class="topic-header" onclick="toggle(this)">
+      <span class="topic-num">⚡</span>
+      <div class="topic-color-bar" style="background:var(--accent2)"></div>
+      <span class="topic-title">MEGA SUMMARY — Everything at a Glance</span>
+      <span class="topic-arrow">▶</span>
+    </div>
+    <div class="topic-body">
+      <span class="exam-tag">⚡ Read Before Exam</span>
+      <div class="section-title">VPC Fast Facts</div>
+      <ul class="styled-list">
+        <li>VPC = regional, spans multiple AZs</li>
+        <li>VPC CIDR: /16 (max) to /28 (min)</li>
+        <li>Subnets: 5 IPs reserved per subnet (first 4 + last 1)</li>
+        <li>Public subnet = has route to IGW | Private = no IGW, uses NAT</li>
+        <li>Security Groups = stateful, instance level | NACLs = stateless, subnet level</li>
+        <li>VPC Peering = NOT transitive, CIDR must not overlap</li>
+        <li>Gateway Endpoints = S3 and DynamoDB only (free)</li>
+        <li>CIDR formula: 2^(32 − prefix)</li>
+      </ul>
+      <div class="section-title">EBS Fast Facts</div>
+      <ul class="styled-list green">
+        <li>EBS = network drive, 1 instance at a time, locked to 1 AZ</li>
+        <li>To move across AZs: snapshot → restore</li>
+        <li>Billed for provisioned capacity (not used)</li>
+        <li>Snapshot Archive = 75% cheaper, 24–72h restore</li>
+        <li>Recycle Bin = 1 day to 1 year retention</li>
+        <li>EC2 Instance Store = ephemeral (lost on stop), high I/O</li>
+        <li>EFS = Linux only, multi-AZ, hundreds of instances, pay-per-use</li>
+      </ul>
+      <div class="section-title">S3 Fast Facts</div>
+      <ul class="styled-list orange">
+        <li>Bucket names = globally unique, lowercase, 3–63 chars, no underscores</li>
+        <li>Buckets = regional | S3 = infinitely scaling</li>
+        <li>Object max size = 5 TB | &gt;5 GB → must use multi-part upload</li>
+        <li>Keys = full path including "prefix" + object name</li>
+        <li>No real directories — just long key names with slashes</li>
+        <li>Tags = up to 10 per object</li>
+        <li>Access: IAM (user-based) OR Bucket Policy (resource-based) + no explicit DENY</li>
+      </ul>
+    </div>
+  </div>
+
+</div><!-- end s3 section -->
+
+</main>
+
+<script>
+  function showSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+
+  function toggle(header) {
+    header.classList.toggle('open');
+    const body = header.nextElementSibling;
+    body.classList.toggle('open');
+  }
+
+  // Open all topics in active section by default for first-visit readability
+  // Already open: topic 01 per section
+</script>
+</body>
+</html>
